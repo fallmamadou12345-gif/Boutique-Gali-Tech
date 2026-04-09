@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "Lot": {
+      "title": "Lot",
+      "description": "A flock or batch of poultry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nom": { "type": "string" },
+        "souche": { "type": "string" },
+        "effectif": { "type": "number" },
+        "dateArrivee": { "type": "string" },
+        "mortalite": { "type": "number" },
+        "stockAlim": { "type": "number" },
+        "production": { "type": "string" }
+      },
+      "required": ["userId", "nom", "souche", "effectif", "dateArrivee"]
+    },
+    "Aliment": {
+      "title": "Aliment",
+      "description": "Feed catalog entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nom": { "type": "string" },
+        "phase": { "type": "string" },
+        "categorie": { "type": "string" },
+        "desc": { "type": "string" },
+        "pb": { "type": "number" },
+        "em": { "type": "number" },
+        "ca": { "type": "number" },
+        "p": { "type": "number" },
+        "lysine": { "type": "number" },
+        "methionine": { "type": "number" },
+        "humidite": { "type": "number" },
+        "ration_min": { "type": "number" },
+        "ration_max": { "type": "number" },
+        "age_debut": { "type": "number" },
+        "age_fin": { "type": "number" },
+        "prix": { "type": "number" },
+        "fournisseur": { "type": "string" },
+        "forme": { "type": "string" },
+        "couleur": { "type": "string" },
+        "badge": { "type": "string" }
+      },
+      "required": ["userId", "nom", "phase", "prix"]
+    },
+    "Stock": {
+      "title": "Stock",
+      "description": "Inventory of feed",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "alimId": { "type": "string" },
+        "sacs": { "type": "number" },
+        "seuil": { "type": "number" }
+      },
+      "required": ["userId", "alimId", "sacs", "seuil"]
+    },
+    "Achat": {
+      "title": "Achat",
+      "description": "Purchase record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "alimId": { "type": "string" },
+        "qte": { "type": "number" },
+        "prix": { "type": "number" },
+        "fournisseur": { "type": "string" },
+        "lot": { "type": "string" },
+        "statut": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["userId", "date", "alimId", "qte", "prix"]
+    },
+    "Dotation": {
+      "title": "Dotation",
+      "description": "Daily feed and mortality record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "lotId": { "type": "string" },
+        "lotNom": { "type": "string" },
+        "effectif": { "type": "number" },
+        "age": { "type": "number" },
+        "aliments": { "type": "string" },
+        "totalAlimKg": { "type": "number" },
+        "totalAlimXof": { "type": "number" },
+        "normeKg": { "type": "number" },
+        "normeGsujet": { "type": "number" },
+        "ecartPct": { "type": "number" },
+        "medicaments": { "type": "string" },
+        "totalMed": { "type": "number" },
+        "autres": { "type": "string" },
+        "totalAutre": { "type": "number" },
+        "totalCout": { "type": "number" },
+        "eau": { "type": "number" },
+        "morts": { "type": "number" },
+        "obs": { "type": "string" }
+      },
+      "required": ["userId", "date", "lotId"]
+    },
+    "Suivi": {
+      "title": "Suivi",
+      "description": "Daily tracking and sales records",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lotId": { "type": "string" },
+        "date": { "type": "string" },
+        "oeufs": { "type": "number" },
+        "mortalite": { "type": "number" },
+        "ventesPoulets": { "type": "number" },
+        "prixVentePoulets": { "type": "number" },
+        "ventesOeufs": { "type": "number" },
+        "prixVenteOeufs": { "type": "number" },
+        "revenus": { "type": "number" },
+        "entreesAliment": { "type": "number" },
+        "aliment": { "type": "number" },
+        "eau": { "type": "number" },
+        "poids": { "type": "number" },
+        "traitement": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "lotId", "date"]
+    }
+  },
+  "firestore": {
+    "/lots/{lotId}": {
+      "schema": "Lot",
+      "description": "Flocks"
+    },
+    "/aliments/{alimId}": {
+      "schema": "Aliment",
+      "description": "Feed catalog"
+    },
+    "/stocks/{stockId}": {
+      "schema": "Stock",
+      "description": "Feed inventory"
+    },
+    "/achats/{achatId}": {
+      "schema": "Achat",
+      "description": "Feed purchases"
+    },
+    "/dotations/{dotationId}": {
+      "schema": "Dotation",
+      "description": "Daily records"
+    },
+    "/suivis/{suiviId}": {
+      "schema": "Suivi",
+      "description": "Daily tracking and sales records"
+    }
+  }
+}
