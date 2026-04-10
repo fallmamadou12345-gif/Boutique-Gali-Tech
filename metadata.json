@@ -1,0 +1,5 @@
+{
+  "name": "Gali-Tech",
+  "description": "Application de Gestion Avicole (Chair & Pondeuses) avec suivi de l'alimentation, mortalité, et rentabilité.",
+  "requestFramePermissions": []
+}
