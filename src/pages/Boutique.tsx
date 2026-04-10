@@ -47,6 +47,15 @@ const fmt = (n: number) => n.toLocaleString('fr-FR');
 
 type CartItem = { product: any; quantity: number };
 
+// ✅ Helper pour afficher image ou emoji
+function ProduitImg({ image, size = 48 }: { image: string; size?: number }) {
+  const isUrl = image?.startsWith('http') || image?.startsWith('/');
+  if (isUrl) {
+    return <img src={image} alt="" style={{ width: size, height: size, objectFit: 'cover', borderRadius: '8px' }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />;
+  }
+  return <span style={{ fontSize: size }}>{image || '📦'}</span>;
+}
+
 export function Boutique({ setActivePage }: { setActivePage: (p: string) => void }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [filter, setFilter] = useState('tout');
@@ -64,24 +73,32 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, 'shop_products'), snap => {
-      // Construire un map des produits Firestore
+      // ✅ Map Firestore par ID
       const firestoreMap: Record<string, any> = {};
-      snap.docs.forEach(d => { firestoreMap[d.id] = { ...d.data(), id: d.id }; });
-
-      // Merger : Firestore écrase les produits de base
-      const merged = SHOP_PRODUCTS.map(p => {
-        if (firestoreMap[p.id]) return { ...p, ...firestoreMap[p.id] };
-        return { ...p, actif: true }; // produit de base = actif par défaut
+      snap.docs.forEach(d => {
+        firestoreMap[d.id] = { ...d.data(), id: d.id };
       });
 
-      // Ajouter les produits Firestore qui ne sont pas dans SHOP_PRODUCTS
+      // ✅ Merger les produits de base avec Firestore
+      const merged: any[] = SHOP_PRODUCTS.map(p => {
+        const fp = firestoreMap[p.id];
+        if (fp) {
+          // Firestore a ce produit → utiliser ses données (actif, image, prix...)
+          return { ...p, ...fp };
+        }
+        // Pas dans Firestore → produit de base, actif par défaut
+        return { ...p, actif: true };
+      });
+
+      // ✅ Ajouter les produits custom ajoutés depuis l'Admin
       snap.docs.forEach(d => {
         const fp = { ...d.data(), id: d.id } as any;
-        if (!SHOP_PRODUCTS.find(p => p.id === fp.id)) merged.push(fp);
+        const existsInBase = SHOP_PRODUCTS.some(p => p.id === fp.id);
+        if (!existsInBase) merged.push(fp);
       });
 
-      // ✅ Filtrer les produits masqués (actif === false)
-      setProduits(merged.filter((p: any) => p.actif !== false));
+      // ✅ Filtrer : cacher seulement ceux explicitement masqués (actif === false)
+      setProduits(merged.filter(p => p.actif !== false));
     });
     return unsub;
   }, []);
@@ -154,8 +171,8 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
           <div style={{ background: '#fff', borderRadius: '20px', maxWidth: '460px', width: '100%', overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.25)' }}
             onClick={e => e.stopPropagation()}>
             <div style={{ background: `linear-gradient(135deg, ${G}, ${GL})`, padding: '36px', textAlign: 'center' }}>
-              <div style={{ fontSize: '72px', marginBottom: '8px' }}>{selectedProduct.image}</div>
-              {selectedProduct.badge && <span style={{ background: 'rgba(255,255,255,0.25)', color: '#fff', fontSize: '11px', padding: '4px 12px', borderRadius: '20px', fontWeight: 700 }}>{selectedProduct.badge}</span>}
+              <ProduitImg image={selectedProduct.image} size={72} />
+              {selectedProduct.badge && <div style={{ marginTop: '8px' }}><span style={{ background: 'rgba(255,255,255,0.25)', color: '#fff', fontSize: '11px', padding: '4px 12px', borderRadius: '20px', fontWeight: 700 }}>{selectedProduct.badge}</span></div>}
             </div>
             <div style={{ padding: '28px' }}>
               <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1a2e1a', marginBottom: '8px' }}>{selectedProduct.nom}</h2>
@@ -165,8 +182,8 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
                   <div style={{ fontSize: '24px', fontWeight: 900, color: G }}>{fmt(selectedProduct.prix)} XOF</div>
                   <div style={{ fontSize: '11px', color: '#888' }}>par {selectedProduct.unite}</div>
                 </div>
-                <div style={{ fontSize: '12px', color: selectedProduct.stock > 100 ? G : '#e65c00', fontWeight: 700 }}>
-                  {selectedProduct.stock > 100 ? '✅ En stock' : `⚠️ Limité`}
+                <div style={{ fontSize: '12px', color: (selectedProduct.stock || 0) > 100 ? G : '#e65c00', fontWeight: 700 }}>
+                  {(selectedProduct.stock || 0) > 100 ? '✅ En stock' : '⚠️ Limité'}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -226,9 +243,9 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
                     <div key={p.id} style={{ background: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', transition: 'all 0.2s', cursor: 'pointer' }}
                       onMouseOver={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 24px rgba(26,107,42,0.12)`; }}
                       onMouseOut={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 10px rgba(0,0,0,0.05)'; }}>
-                      <div style={{ background: 'linear-gradient(135deg, #e8f5e9, #f5fbf5)', padding: '24px 16px', textAlign: 'center', position: 'relative' }}
+                      <div style={{ background: 'linear-gradient(135deg, #e8f5e9, #f5fbf5)', padding: '24px 16px', textAlign: 'center', position: 'relative', minHeight: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                         onClick={() => setSelectedProduct(p)}>
-                        <div style={{ fontSize: '48px' }}>{p.image}</div>
+                        <ProduitImg image={p.image} size={48} />
                         {p.badge && <span style={{ position: 'absolute', top: '8px', right: '8px', background: G, color: '#fff', fontSize: '9px', fontWeight: 700, padding: '3px 7px', borderRadius: '8px' }}>{p.badge}</span>}
                       </div>
                       <div style={{ padding: '14px' }}>
@@ -270,7 +287,7 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {cart.map(item => (
                         <div key={item.product.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8faf8', padding: '10px', borderRadius: '10px' }}>
-                          <div style={{ fontSize: '22px' }}>{item.product.image}</div>
+                          <ProduitImg image={item.product.image} size={22} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: '11px', fontWeight: 700, color: '#1a2e1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.product.nom}</div>
                             <div style={{ fontSize: '11px', color: G, fontWeight: 700 }}>{fmt(item.product.prix * item.quantity)} F</div>
