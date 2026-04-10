@@ -1,5 +1,6 @@
 import React from 'react';
 import { auth, loginWithGoogle, logout } from '../firebase';
+import { ADMIN_UID } from '../App';
 
 interface TopbarProps {
   activePage: string;
@@ -11,6 +12,9 @@ interface TopbarProps {
   editCurrentLot: () => void;
   deleteCurrentLot: () => void;
   openModalAlim: () => void;
+  isAdmin?: boolean;
+  // ✅ On reçoit user depuis App.tsx pour éviter le problème de timing Firebase
+  user?: any;
 }
 
 export function Topbar({
@@ -23,8 +27,9 @@ export function Topbar({
   editCurrentLot,
   deleteCurrentLot,
   openModalAlim,
+  isAdmin,
+  user,
 }: TopbarProps) {
-  const user = auth.currentUser;
 
   return (
     <div className="topbar">
@@ -36,20 +41,37 @@ export function Topbar({
           </svg>
         </div>
         <span className="logo-name">Gali-Tech</span>
-        <span className="logo-tag">Module Alimentation</span>
+        <span className="logo-tag">Module d'alimentation</span>
       </div>
-      
+
       {user ? (
         <div className="top-tabs">
-          <button className={`ttab ${activePage === 'boutique' ? 'active' : ''}`} onClick={() => setActivePage('boutique')}>🏪 Boutique</button>
-          <button className={`ttab ${activePage === 'dashboard' ? 'active' : ''}`} onClick={() => setActivePage('dashboard')}>📊 Dashboard</button>
-          <button className={`ttab ${activePage === 'suivi' ? 'active' : ''}`} onClick={() => setActivePage('suivi')}>📈 Suivi Élevage</button>
-          <button className={`ttab ${activePage === 'ventes' ? 'active' : ''}`} onClick={() => setActivePage('ventes')}>💰 Ventes</button>
-          <button className={`ttab ${activePage === 'commandes' ? 'active' : ''}`} onClick={() => setActivePage('commandes')}>🛒 Mes Commandes</button>
+          <button className={`ttab ${activePage === 'boutique'    ? 'active' : ''}`} onClick={() => setActivePage('boutique')}>🏪 Boutique</button>
+          <button className={`ttab ${activePage === 'dashboard'   ? 'active' : ''}`} onClick={() => setActivePage('dashboard')}>📊 Tableau de bord</button>
+          <button className={`ttab ${activePage === 'suivi'       ? 'active' : ''}`} onClick={() => setActivePage('suivi')}>📈 Suivi Élevage</button>
+          <button className={`ttab ${activePage === 'ventes'      ? 'active' : ''}`} onClick={() => setActivePage('ventes')}>💰 Ventes</button>
+          <button className={`ttab ${activePage === 'commandes'   ? 'active' : ''}`} onClick={() => setActivePage('commandes')}>🛒 Mes Commandes</button>
           <button className={`ttab ${activePage === 'calculateur' ? 'active' : ''}`} onClick={() => setActivePage('calculateur')}>🧮 Devis</button>
           <button className={`ttab ${activePage === 'comparateur' ? 'active' : ''}`} onClick={() => setActivePage('comparateur')}>⚖️ Croissance</button>
-          <button className={`ttab ${activePage === 'evenements' ? 'active' : ''}`} onClick={() => setActivePage('evenements')}>📅 Événements</button>
-          <button className={`ttab ${activePage === 'guide' ? 'active' : ''}`} onClick={() => setActivePage('guide')}>📖 Guide</button>
+          <button className={`ttab ${activePage === 'evenements'  ? 'active' : ''}`} onClick={() => setActivePage('evenements')}>📅 Événements</button>
+          <button className={`ttab ${activePage === 'guide'       ? 'active' : ''}`} onClick={() => setActivePage('guide')}>📖 Guide</button>
+          {/* 👑 Bouton Admin — visible uniquement pour vous */}
+          {isAdmin && (
+            <button
+              className={`ttab ${activePage === 'admin' ? 'active' : ''}`}
+              onClick={() => setActivePage('admin')}
+              style={{
+                background: activePage === 'admin'
+                  ? 'linear-gradient(135deg, #b8860b, #daa520)'
+                  : 'rgba(218,165,32,0.15)',
+                color: activePage === 'admin' ? '#fff' : '#daa520',
+                border: '1px solid rgba(218,165,32,0.4)',
+                fontWeight: 800,
+              }}
+            >
+              👑 Admin
+            </button>
+          )}
         </div>
       ) : (
         <div className="top-tabs">

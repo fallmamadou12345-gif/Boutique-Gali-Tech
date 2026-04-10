@@ -1,54 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc, onSnapshot, query, where, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { toast } from 'sonner';
 
-const fmt = (n: number) => n.toLocaleString('fr-FR');
-
-// ─────────────────────────────────────────
-// CATALOGUE PRODUITS
-// ─────────────────────────────────────────
 export const SHOP_PRODUCTS = [
-  // POUSSINS CHAIR
-  { id: 'p1', nom: 'Poussin Chair Ross 308', categorie: 'poussins', sousCategorie: 'chair', prix: 500, unite: 'sujet', image: '🐣', badge: 'Bestseller', desc: 'Poussin d\'un jour, croissance ultra-rapide. Conversion alimentaire exceptionnelle. Idéal pour production intensive.', stock: 5000, minCommande: 50 },
-  { id: 'p2', nom: 'Poussin Chair Cobb 500', categorie: 'poussins', sousCategorie: 'chair', prix: 500, unite: 'sujet', image: '🐣', badge: '', desc: 'Très robuste avec excellent rendement viande. Adapté aux conditions sénégalaises.', stock: 3000, minCommande: 50 },
-  { id: 'p3', nom: 'Poussin Chair Hubbard', categorie: 'poussins', sousCategorie: 'chair', prix: 450, unite: 'sujet', image: '🐣', badge: 'Économique', desc: 'Bonne rusticité, idéal pour les petits élevages. Bonne résistance aux maladies.', stock: 2000, minCommande: 25 },
-  { id: 'p4', nom: 'Poussin Pondeuse ISA Brown', categorie: 'poussins', sousCategorie: 'pondeuse', prix: 750, unite: 'sujet', image: '🐥', badge: 'Top Vente', desc: 'Future pondeuse haute performance. 300+ œufs/an. Ponte prolongée jusqu\'à 80 semaines.', stock: 4000, minCommande: 25 },
-  { id: 'p5', nom: 'Poussin Pondeuse Lohmann Brown', categorie: 'poussins', sousCategorie: 'pondeuse', prix: 750, unite: 'sujet', image: '🐥', badge: '', desc: 'Excellente qualité de coquille, pic de ponte élevé (>92%). Très docile.', stock: 3500, minCommande: 25 },
-  { id: 'p6', nom: 'Poussin Pondeuse Hy-Line', categorie: 'poussins', sousCategorie: 'pondeuse', prix: 800, unite: 'sujet', image: '🐥', badge: 'Premium', desc: 'Génétique premium, faible consommation alimentaire pour haute production.', stock: 1500, minCommande: 25 },
-  { id: 'p7', nom: 'Poussin Local / Rustique', categorie: 'poussins', sousCategorie: 'local', prix: 300, unite: 'sujet', image: '🐓', badge: '', desc: 'Race locale adaptée, bonne résistance aux maladies. Idéal pour élevage semi-intensif.', stock: 2000, minCommande: 10 },
-
-  // ALIMENTS CHAIR
-  { id: 'ac1', nom: 'Aliment Démarrage Chair', categorie: 'aliments_chair', sousCategorie: 'demarrage', prix: 18500, unite: 'sac 50kg', image: '🌾', badge: '', desc: 'Formule haute protéine (22-23%) pour les 14 premiers jours. Miettes. SEPA Sénégal.', stock: 200, minCommande: 1 },
-  { id: 'ac2', nom: 'Aliment Croissance Chair', categorie: 'aliments_chair', sousCategorie: 'croissance', prix: 17500, unite: 'sac 50kg', image: '🌾', badge: '', desc: 'Équilibré (20% protéines) pour développement musculaire optimal (15-28j). Granulés.', stock: 300, minCommande: 1 },
-  { id: 'ac3', nom: 'Aliment Finition Chair', categorie: 'aliments_chair', sousCategorie: 'finition', prix: 17000, unite: 'sac 50kg', image: '🌾', badge: '', desc: 'Haute énergie (18% protéines) pour engraissement final (29j+). Sans anticoccidien.', stock: 250, minCommande: 1 },
-  { id: 'ac4', nom: 'Aliment Démarrage Premium', categorie: 'aliments_chair', sousCategorie: 'demarrage', prix: 22000, unite: 'sac 50kg', image: '🌾', badge: 'Premium', desc: 'Pré-starter enrichi vitamines + probiotiques. Digestibilité maximale. Avicola Pro.', stock: 100, minCommande: 1 },
-
-  // ALIMENTS PONDEUSE
-  { id: 'ap1', nom: 'Aliment Poussin Pondeuse (0-8 sem)', categorie: 'aliments_pondeuse', sousCategorie: '1er_age', prix: 19000, unite: 'sac 50kg', image: '🌿', badge: '', desc: 'Démarrage poulettes 0-8 semaines. Développement osseux et organes reproducteurs.', stock: 150, minCommande: 1 },
-  { id: 'ap2', nom: 'Aliment Poulette 2ème Âge (9-17 sem)', categorie: 'aliments_pondeuse', sousCategorie: '2eme_age', prix: 16500, unite: 'sac 50kg', image: '🌿', badge: '', desc: 'Croissance poulettes, contrôle poids vif pour uniformité troupeau (9-17 sem).', stock: 180, minCommande: 1 },
-  { id: 'ap3', nom: 'Aliment Pré-Ponte (18-20 sem)', categorie: 'aliments_pondeuse', sousCategorie: 'pre_ponte', prix: 17500, unite: 'sac 50kg', image: '🌿', badge: '', desc: 'Enrichi calcium (2.5%) pour constitution réserves osseuses. Prépare les ovaires.', stock: 120, minCommande: 1 },
-  { id: 'ap4', nom: 'Aliment Pic de Ponte (21-45 sem)', categorie: 'aliments_pondeuse', sousCategorie: 'pic_ponte', prix: 18500, unite: 'sac 50kg', image: '🌿', badge: 'Top Vente', desc: 'Soutien maximal pic de ponte >85%. Calcium 3.8%, acides aminés essentiels.', stock: 200, minCommande: 1 },
-  { id: 'ap5', nom: 'Aliment Ponte 2ème Phase (45+ sem)', categorie: 'aliments_pondeuse', sousCategorie: '2eme_ponte', prix: 17000, unite: 'sac 50kg', image: '🌿', badge: '', desc: 'Maintien qualité coquille post-pic. Calcium 4.0%. Poules >45 semaines.', stock: 160, minCommande: 1 },
-  { id: 'ap6', nom: 'Aliment Pondeuse Premium', categorie: 'aliments_pondeuse', sousCategorie: 'pic_ponte', prix: 21000, unite: 'sac 50kg', image: '🌿', badge: 'Premium', desc: 'Formule premium enrichie Oméga-3 et antioxydants. Taux de ponte exceptionnel.', stock: 80, minCommande: 1 },
-
-  // MATÉRIEL AVICOLE
-  { id: 'm1', nom: 'Mangeoire Poussin 1er Âge', categorie: 'materiel', sousCategorie: 'alimentation', prix: 1500, unite: 'pièce', image: '🥣', badge: '', desc: 'Mangeoire ronde 4kg adaptée aux poussins 0-3 semaines.', stock: 500, minCommande: 1 },
-  { id: 'm2', nom: 'Mangeoire Tube Adulte', categorie: 'materiel', sousCategorie: 'alimentation', prix: 4500, unite: 'pièce', image: '🥣', badge: '', desc: 'Mangeoire tubulaire 10kg pour poulets adultes et pondeuses.', stock: 300, minCommande: 1 },
-  { id: 'm3', nom: 'Abreuvoir Siphoïde 5L', categorie: 'materiel', sousCategorie: 'abreuvement', prix: 2500, unite: 'pièce', image: '💧', badge: '', desc: 'Abreuvoir siphoïde manuel 5 litres. Idéal poussins 0-3 semaines.', stock: 400, minCommande: 1 },
-  { id: 'm4', nom: 'Abreuvoir Cloche Automatique', categorie: 'materiel', sousCategorie: 'abreuvement', prix: 8000, unite: 'pièce', image: '🚰', badge: '', desc: 'Abreuvoir cloche automatique sur réseau d\'eau. Pour 80-100 sujets.', stock: 150, minCommande: 1 },
-  { id: 'm5', nom: 'Éleveuse à Gaz (500-1000 poussins)', categorie: 'materiel', sousCategorie: 'chauffage', prix: 45000, unite: 'pièce', image: '🔥', badge: '', desc: 'Chauffage radiant au gaz. Couvre 500 à 1000 poussins. Réglage température.', stock: 30, minCommande: 1 },
-  { id: 'm6', nom: 'Éleveuse Électrique 500W', categorie: 'materiel', sousCategorie: 'chauffage', prix: 25000, unite: 'pièce', image: '💡', badge: 'Économique', desc: 'Éleveuse infrarouge électrique 500W. Pour 200-300 poussins. Économique.', stock: 50, minCommande: 1 },
-  { id: 'm7', nom: 'Filet de Protection', categorie: 'materiel', sousCategorie: 'batiment', prix: 12000, unite: 'rouleau 50m', image: '🕸️', badge: '', desc: 'Filet anti-oiseaux et prédateurs. Maille 2cm. Rouleau de 50 mètres.', stock: 80, minCommande: 1 },
-  { id: 'm8', nom: 'Litière (Sciure de bois)', categorie: 'materiel', sousCategorie: 'batiment', prix: 3500, unite: 'sac 25kg', image: '🪵', badge: '', desc: 'Sciure de bois séchée, absorbante. Idéale pour litière de poulailler.', stock: 200, minCommande: 1 },
-
-  // SANTÉ & VITAMINES
-  { id: 's1', nom: 'Vitamines Anti-Stress', categorie: 'sante', sousCategorie: 'vitamines', prix: 3500, unite: 'sachet 100g', image: '💊', badge: '', desc: 'Complexe vitaminé A, D3, E, C. Réduit le stress à l\'arrivée des poussins.', stock: 300, minCommande: 1 },
-  { id: 's2', nom: 'Électrolytes Réhydratation', categorie: 'sante', sousCategorie: 'vitamines', prix: 2500, unite: 'sachet 100g', image: '💊', badge: '', desc: 'Réhydratation rapide après stress thermique ou transport. Dissoudre dans l\'eau.', stock: 250, minCommande: 1 },
-  { id: 's3', nom: 'Anticoccidien (Amprolium)', categorie: 'sante', sousCategorie: 'medicaments', prix: 5500, unite: 'flacon 500ml', image: '🧴', badge: '', desc: 'Traitement et prévention coccidiose. Usage eau de boisson. 5ml/L pendant 5 jours.', stock: 150, minCommande: 1 },
-  { id: 's4', nom: 'Vaccin Newcastle (HB1)', categorie: 'sante', sousCategorie: 'vaccins', prix: 4500, unite: 'dose 100 sujets', image: '💉', badge: 'Obligatoire', desc: 'Vaccin vivant atténué Newcastle souche HB1. Voie oculonasale. Conservation 4°C.', stock: 200, minCommande: 1 },
-  { id: 's5', nom: 'Désinfectant Poulailler', categorie: 'sante', sousCategorie: 'hygiene', prix: 6500, unite: 'bidon 5L', image: '🧹', badge: '', desc: 'Désinfectant polyvalent bactéricide et virucide. Vide sanitaire entre deux bandes.', stock: 100, minCommande: 1 },
+  // Poussins Chair
+  { id: 'p1', nom: 'Poussin Chair Ross 308', categorie: 'poussins', sousCat: 'chair', prix: 500, unite: 'sujet', image: '🐣', badge: 'Bestseller', desc: "Poussin d'un jour. Croissance rapide, excellente conversion alimentaire. Idéal pour les élevages intensifs.", stock: 5000 },
+  { id: 'p2', nom: 'Poussin Chair Cobb 500', categorie: 'poussins', sousCat: 'chair', prix: 500, unite: 'sujet', image: '🐣', badge: '', desc: "Poussin d'un jour. Très robuste, excellent rendement viande. Adapté au climat sénégalais.", stock: 3000 },
+  { id: 'p3', nom: 'Poussin Chair Hubbard', categorie: 'poussins', sousCat: 'chair', prix: 450, unite: 'sujet', image: '🐣', badge: 'Économique', desc: "Souche rustique à croissance rapide. Bonne résistance aux maladies. Excellent rapport qualité/prix.", stock: 2000 },
+  { id: 'p4', nom: 'Poussin Pondeuse ISA Brown', categorie: 'poussins', sousCat: 'pondeuse', prix: 750, unite: 'sujet', image: '🐥', badge: 'Top Ponte', desc: "Future pondeuse haute performance. 300+ œufs/an. Très docile et adaptée aux cages.", stock: 4000 },
+  { id: 'p5', nom: 'Poussin Pondeuse Lohmann Brown', categorie: 'poussins', sousCat: 'pondeuse', prix: 750, unite: 'sujet', image: '🐥', badge: '', desc: "Excellente qualité de coquille et pic de ponte élevé. Longévité supérieure.", stock: 2500 },
+  { id: 'p6', nom: 'Poussin Pondeuse Dekalb White', categorie: 'poussins', sousCat: 'pondeuse', prix: 800, unite: 'sujet', image: '🐥', badge: 'Premium', desc: "Pondeuse d'œufs blancs. Très bonne persistance de ponte. Consommation alimentaire faible.", stock: 1500 },
+  // Aliments Chair
+  { id: 'ac1', nom: 'Aliment Démarrage Chair', categorie: 'aliments_chair', sousCat: 'demarrage', prix: 18500, unite: 'sac 50kg', image: '🌾', badge: '0-14j', desc: "Haute teneur en protéines (23%). Miettes. Pour poussins chair de 0 à 14 jours. Avec anticoccidien.", stock: 200 },
+  { id: 'ac2', nom: 'Aliment Croissance Chair', categorie: 'aliments_chair', sousCat: 'croissance', prix: 17500, unite: 'sac 50kg', image: '🌾', badge: '15-28j', desc: "Granulés équilibrés (20% PB). Développement musculaire optimal. Pour poulets de 15 à 28 jours.", stock: 300 },
+  { id: 'ac3', nom: 'Aliment Finition Chair', categorie: 'aliments_chair', sousCat: 'finition', prix: 17000, unite: 'sac 50kg', image: '🌾', badge: '29j+', desc: "Haute énergie (3200 EM). Sans anticoccidien. Engraissement final. Retrait 7j avant abattage.", stock: 250 },
+  // Aliments Pondeuse
+  { id: 'ap1', nom: 'Aliment Poussin Pondeuse 1er Âge', categorie: 'aliments_pondeuse', sousCat: '1er_age', prix: 19000, unite: 'sac 50kg', image: '🌿', badge: '0-8 sem', desc: "Démarrage poulettes. Riche en protéines (20%). Développement osseux et organes reproducteurs.", stock: 150 },
+  { id: 'ap2', nom: 'Aliment Poulette 2ème Âge', categorie: 'aliments_pondeuse', sousCat: '2e_age', prix: 16500, unite: 'sac 50kg', image: '🌿', badge: '9-17 sem', desc: "Croissance poulettes (16% PB). Contrôle du poids vif pour une bonne uniformité du troupeau.", stock: 200 },
+  { id: 'ap3', nom: 'Aliment Pré-Ponte', categorie: 'aliments_pondeuse', sousCat: 'pre_ponte', prix: 17500, unite: 'sac 50kg', image: '🌿', badge: '18-20 sem', desc: "Transition vers la ponte. Enrichi en calcium (2.5%) pour constitution des réserves osseuses.", stock: 120 },
+  { id: 'ap4', nom: 'Aliment Pic de Ponte', categorie: 'aliments_pondeuse', sousCat: 'pic_ponte', prix: 18500, unite: 'sac 50kg', image: '🌿', badge: '21-45 sem', desc: "Soutien maximal du pic de ponte (>85%). Très riche en calcium (3.8%), acides aminés essentiels.", stock: 350 },
+  { id: 'ap5', nom: 'Aliment Ponte 2ème Phase', categorie: 'aliments_pondeuse', sousCat: 'ponte2', prix: 17000, unite: 'sac 50kg', image: '🌿', badge: '45+ sem', desc: "Post-pic de ponte. Calcium renforcé (4%) pour la qualité de coquille. Maintien production.", stock: 200 },
+  // Matériel
+  { id: 'm1', nom: 'Mangeoire Linéaire 1er Âge', categorie: 'materiel', sousCat: 'mangeoires', prix: 1500, unite: 'pièce', image: '🥣', badge: '', desc: "Mangeoire plateau adaptée aux poussins. Capacité 1kg.", stock: 500 },
+  { id: 'm2', nom: 'Mangeoire Tubulaire 5kg', categorie: 'materiel', sousCat: 'mangeoires', prix: 4500, unite: 'pièce', image: '🥣', badge: 'Populaire', desc: "Mangeoire suspendue anti-gaspillage. Capacité 5kg.", stock: 300 },
+  { id: 'm3', nom: 'Abreuvoir Siphoïde 5L', categorie: 'materiel', sousCat: 'abreuvoirs', prix: 2500, unite: 'pièce', image: '💧', badge: '', desc: "Abreuvoir manuel 5 litres. Facile à nettoyer.", stock: 400 },
+  { id: 'm4', nom: 'Abreuvoir Cloche Automatique', categorie: 'materiel', sousCat: 'abreuvoirs', prix: 8000, unite: 'pièce', image: '🚰', badge: 'Auto', desc: "Abreuvoir cloche sur réseau d'eau. Régulation automatique.", stock: 150 },
+  { id: 'm5', nom: 'Éleveuse à Gaz Radiant', categorie: 'materiel', sousCat: 'chauffage', prix: 45000, unite: 'pièce', image: '🔥', badge: '500-1000 sujets', desc: "Chauffage radiant au gaz. Couvre 500 à 1000 poussins.", stock: 50 },
+  { id: 'm6', nom: 'Lampe Chauffante 250W', categorie: 'materiel', sousCat: 'chauffage', prix: 8500, unite: 'pièce', image: '💡', badge: '', desc: "Lampe infrarouge 250W pour petits lots.", stock: 200 },
+  { id: 'm7', nom: 'Vitamines Anti-Stress', categorie: 'materiel', sousCat: 'sante', prix: 3500, unite: 'sachet 100g', image: '💊', badge: 'Essentiel', desc: "Complexe vitaminé (A, D3, E, C). Anti-stress à l'arrivée.", stock: 500 },
+  { id: 'm8', nom: 'Anticoccidien Poudre', categorie: 'materiel', sousCat: 'sante', prix: 4500, unite: 'sachet 100g', image: '🧪', badge: '', desc: "Traitement et prévention de la coccidiose. Amprolium 20%.", stock: 300 },
+  { id: 'm9', nom: 'Désinfectant Virucide 1L', categorie: 'materiel', sousCat: 'sante', prix: 6500, unite: 'bidon 1L', image: '🧴', badge: 'Biosécurité', desc: "Désinfectant à large spectre. Efficace contre virus et bactéries.", stock: 200 },
+  { id: 'm10', nom: 'Thermomètre Ambiance', categorie: 'materiel', sousCat: 'equipement', prix: 2000, unite: 'pièce', image: '🌡️', badge: '', desc: "Thermomètre analogique mural. Contrôle la température du poulailler.", stock: 300 },
 ];
 
 const CATEGORIES = [
@@ -56,418 +40,370 @@ const CATEGORIES = [
   { id: 'poussins', label: 'Poussins', icon: '🐣' },
   { id: 'aliments_chair', label: 'Aliments Chair', icon: '🌾' },
   { id: 'aliments_pondeuse', label: 'Aliments Pondeuse', icon: '🌿' },
-  { id: 'materiel', label: 'Matériel', icon: '🛠️' },
-  { id: 'sante', label: 'Santé & Vaccins', icon: '💊' },
+  { id: 'materiel', label: 'Matériel & Santé', icon: '🛠️' },
 ];
 
-const WILAYAS = [
-  'Dakar','Thiès','Diourbel','Fatick','Kaolack','Kaffrine','Kolda','Louga',
-  'Matam','Saint-Louis','Sédhiou','Tambacounda','Ziguinchor','Kédougou'
-];
-
-const PAIEMENTS = [
-  { id: 'livraison', label: 'Paiement à la livraison', icon: '💵' },
-  { id: 'wave', label: 'Wave', icon: '🌊' },
-  { id: 'orange_money', label: 'Orange Money', icon: '🟠' },
-];
+const fmt = (n: number) => n.toLocaleString('fr-FR');
 
 type CartItem = { product: any; quantity: number };
+
+// ✅ Helper pour afficher image ou emoji
+function ProduitImg({ image, size = 48 }: { image: string; size?: number }) {
+  const isUrl = image?.startsWith('http') || image?.startsWith('/');
+  if (isUrl) {
+    return <img src={image} alt="" style={{ width: size, height: size, objectFit: 'cover', borderRadius: '8px' }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />;
+  }
+  return <span style={{ fontSize: size }}>{image || '📦'}</span>;
+}
 
 export function Boutique({ setActivePage }: { setActivePage: (p: string) => void }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [filter, setFilter] = useState('tout');
   const [search, setSearch] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [checkoutStep, setCheckoutStep] = useState<0 | 1 | 2>(0); // 0=boutique, 1=infos, 2=confirmation
-  const [isLoggedIn, setIsLoggedIn] = useState(!!auth.currentUser);
-
-  // Formulaire commande
-  const [nomClient, setNomClient] = useState('');
-  const [telephone, setTelephone] = useState('');
-  const [wilaya, setWilaya] = useState('');
-  const [adresse, setAdresse] = useState('');
+  const [step, setStep] = useState<'shop' | 'checkout'>('shop');
   const [datePrevue, setDatePrevue] = useState('');
-  const [paiement, setPaiement] = useState('livraison');
-  const [notes, setNotes] = useState('');
+  const [adresse, setAdresse] = useState('');
+  const [telephone, setTelephone] = useState('');
+  const [ville, setVille] = useState('');
+  const [paiement, setPaiement] = useState<'livraison' | 'wave' | 'orange'>('livraison');
+  const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [produits, setProduits] = useState<any[]>(SHOP_PRODUCTS);
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
 
   useEffect(() => {
-    const unsub = auth.onAuthStateChanged(u => {
-      setIsLoggedIn(!!u);
-      if (u) {
-        setNomClient(u.displayName || '');
-      }
+    const unsub = onSnapshot(collection(db, 'shop_products'), snap => {
+      // ✅ Map Firestore par ID
+      const firestoreMap: Record<string, any> = {};
+      snap.docs.forEach(d => {
+        firestoreMap[d.id] = { ...d.data(), id: d.id };
+      });
+
+      // ✅ Merger les produits de base avec Firestore
+      const merged: any[] = SHOP_PRODUCTS.map(p => {
+        const fp = firestoreMap[p.id];
+        if (fp) {
+          // Firestore a ce produit → utiliser ses données (actif, image, prix...)
+          return { ...p, ...fp };
+        }
+        // Pas dans Firestore → produit de base, actif par défaut
+        return { ...p, actif: true };
+      });
+
+      // ✅ Ajouter les produits custom ajoutés depuis l'Admin
+      snap.docs.forEach(d => {
+        const fp = { ...d.data(), id: d.id } as any;
+        const existsInBase = SHOP_PRODUCTS.some(p => p.id === fp.id);
+        if (!existsInBase) merged.push(fp);
+      });
+
+      // ✅ Filtrer : cacher seulement ceux explicitement masqués (actif === false)
+      setProduits(merged.filter(p => p.actif !== false));
     });
     return unsub;
   }, []);
 
-  const addToCart = (product: any, qty = 1) => {
+  const addToCart = (product: any) => {
     setCart(prev => {
-      const existing = prev.find(item => item.product.id === product.id);
-      if (existing) return prev.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + qty } : item);
-      return [...prev, { product, quantity: qty }];
+      const existing = prev.find(i => i.product.id === product.id);
+      if (existing) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i);
+      return [...prev, { product, quantity: 1 }];
     });
-    toast.success(`${product.nom} ajouté au panier !`);
-    setSelectedProduct(null);
+    toast.success(`${product.nom} ajouté au panier`);
   };
 
-  const updateQuantity = (productId: string, delta: number) => {
-    setCart(prev => prev.map(item => {
-      if (item.product.id === productId) {
-        const newQ = Math.max(0, item.quantity + delta);
-        return { ...item, quantity: newQ };
-      }
-      return item;
-    }).filter(item => item.quantity > 0));
+  const updateQty = (id: string, delta: number) => {
+    setCart(prev => prev.map(i => i.product.id === id ? { ...i, quantity: Math.max(0, i.quantity + delta) } : i).filter(i => i.quantity > 0));
   };
 
-  const removeFromCart = (productId: string) => setCart(prev => prev.filter(item => item.product.id !== productId));
+  const totalCart = cart.reduce((acc, i) => acc + i.product.prix * i.quantity, 0);
+  const totalItems = cart.reduce((acc, i) => acc + i.quantity, 0);
 
-  const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const totalCart = cart.reduce((acc, item) => acc + item.product.prix * item.quantity, 0);
-
-  const filteredProducts = SHOP_PRODUCTS.filter(p => {
+  const filteredProducts = produits.filter(p => {
     const matchCat = filter === 'tout' || p.categorie === filter;
-    const matchSearch = search === '' || p.nom.toLowerCase().includes(search.toLowerCase()) || p.desc.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !search || p.nom.toLowerCase().includes(search.toLowerCase()) || (p.desc || '').toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth.currentUser) { toast.error('Connectez-vous pour passer commande.'); return; }
+    if (!auth.currentUser) { toast.error('Veuillez vous connecter pour commander.'); return; }
     if (cart.length === 0) { toast.error('Votre panier est vide.'); return; }
-
+    setLoading(true);
     try {
       await addDoc(collection(db, 'commandes'), {
         userId: auth.currentUser.uid,
         userEmail: auth.currentUser.email,
-        nomClient,
-        telephone,
-        wilaya,
-        adresse,
-        items: cart.map(item => ({
-          productId: item.product.id,
-          nom: item.product.nom,
-          categorie: item.product.categorie,
-          prix: item.product.prix,
-          unite: item.product.unite,
-          quantity: item.quantity,
-          sousTotal: item.product.prix * item.quantity,
-        })),
+        userName: auth.currentUser.displayName,
+        items: cart,
         total: totalCart,
         datePrevue,
-        paiement,
-        notes,
+        adresse,
+        ville,
+        telephone,
+        modePaiement: paiement,
+        note,
         statut: 'en_attente',
         dateCreation: new Date().toISOString(),
       });
-      setCheckoutStep(2);
+      toast.success('🎉 Commande passée avec succès !');
       setCart([]);
+      setStep('shop');
+      setAdresse(''); setVille(''); setTelephone(''); setNote(''); setDatePrevue('');
+      setActivePage('commandes');
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'commandes');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const badgeColor = (badge: string) => {
-    if (badge === 'Bestseller' || badge === 'Top Vente') return 'bg-red-500 text-white';
-    if (badge === 'Premium') return 'bg-yellow-500 text-white';
-    if (badge === 'Économique') return 'bg-green-500 text-white';
-    if (badge === 'Obligatoire') return 'bg-purple-500 text-white';
-    return '';
-  };
+  const G = '#1a6b2a';
+  const GL = '#2d8a40';
 
-  // ── MODAL PRODUIT ──
-  const ProductModal = ({ product }: { product: any }) => {
-    const [qty, setQty] = useState(product.minCommande || 1);
-    return (
-      <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setSelectedProduct(null)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden" onClick={e => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-green-50 to-emerald-100 p-10 text-center text-7xl">{product.image}</div>
-          <div className="p-6">
-            <div className="flex items-start justify-between mb-2">
-              <h2 className="text-xl font-bold text-gray-900">{product.nom}</h2>
-              {product.badge && <span className={`text-xs px-2 py-1 rounded-full font-bold ${badgeColor(product.badge)}`}>{product.badge}</span>}
-            </div>
-            <p className="text-gray-500 text-sm mb-4 leading-relaxed">{product.desc}</p>
-            <div className="flex items-center justify-between mb-4 bg-gray-50 p-3 rounded-xl">
-              <div>
-                <div className="text-2xl font-black text-green-700">{fmt(product.prix)} XOF</div>
-                <div className="text-xs text-gray-400">par {product.unite}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-sm text-gray-500">Stock disponible</div>
-                <div className="font-bold text-gray-700">{fmt(product.stock)} {product.unite}s</div>
-              </div>
-            </div>
-            {product.minCommande > 1 && <p className="text-xs text-orange-600 mb-3">⚠️ Commande minimum : {product.minCommande} {product.unite}s</p>}
-            <div className="flex items-center gap-4 mb-4">
-              <label className="text-sm font-medium text-gray-700">Quantité :</label>
-              <div className="flex items-center gap-3 bg-gray-100 rounded-xl px-3 py-2">
-                <button onClick={() => setQty(Math.max(product.minCommande || 1, qty - (product.minCommande || 1)))} className="font-bold text-lg w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white">-</button>
-                <span className="font-bold w-12 text-center">{qty}</span>
-                <button onClick={() => setQty(qty + (product.minCommande || 1))} className="font-bold text-lg w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white">+</button>
-              </div>
-              <div className="text-sm font-bold text-green-700 ml-auto">{fmt(product.prix * qty)} XOF</div>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setSelectedProduct(null)} className="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-medium hover:bg-gray-200">Fermer</button>
-              <button onClick={() => addToCart(product, qty)} className="flex-1 py-3 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700">🛒 Ajouter au panier</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // ── CONFIRMATION ──
-  if (checkoutStep === 2) {
-    return (
-      <div className="max-w-lg mx-auto p-6 text-center">
-        <div className="bg-white rounded-2xl shadow-lg p-10">
-          <div className="text-7xl mb-4">✅</div>
-          <h2 className="text-2xl font-black text-green-700 mb-2">Commande confirmée !</h2>
-          <p className="text-gray-600 mb-6">Merci pour votre commande. Nous vous contacterons au <strong>{telephone}</strong> pour confirmer la livraison.</p>
-          <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 text-left text-sm">
-            <div className="font-bold text-green-800 mb-2">📋 Récapitulatif</div>
-            <div className="text-gray-600">Livraison à : {wilaya} — {adresse}</div>
-            <div className="text-gray-600">Date souhaitée : {new Date(datePrevue).toLocaleDateString('fr-FR')}</div>
-            <div className="text-gray-600">Paiement : {PAIEMENTS.find(p => p.id === paiement)?.label}</div>
-          </div>
-          <div className="flex gap-3">
-            <button onClick={() => { setCheckoutStep(0); setActivePage('commandes'); }} className="flex-1 py-3 bg-green-600 text-white rounded-xl font-bold">Voir mes commandes</button>
-            <button onClick={() => setCheckoutStep(0)} className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium">Continuer les achats</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── FORMULAIRE COMMANDE ──
-  if (checkoutStep === 1) {
-    return (
-      <div className="max-w-2xl mx-auto p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <button onClick={() => setCheckoutStep(0)} className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200">←</button>
-          <h1 className="text-2xl font-black text-gray-900">Finaliser la commande</h1>
-        </div>
-
-        {/* Récap panier */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
-          <h2 className="font-bold text-gray-900 mb-3">🛒 Votre panier ({totalItems} articles)</h2>
-          <div className="space-y-2">
-            {cart.map(item => (
-              <div key={item.product.id} className="flex justify-between items-center text-sm py-2 border-b border-gray-50">
-                <span className="text-gray-700">{item.quantity}× {item.product.nom}</span>
-                <span className="font-bold text-gray-900">{fmt(item.product.prix * item.quantity)} XOF</span>
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200">
-            <span className="font-black text-gray-900">Total</span>
-            <span className="font-black text-green-700 text-xl">{fmt(totalCart)} XOF</span>
-          </div>
-        </div>
-
-        <form onSubmit={handleCheckout} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
-          <h2 className="font-bold text-gray-900 text-lg">📍 Informations de livraison</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nom complet *</label>
-              <input type="text" value={nomClient} onChange={e => setNomClient(e.target.value)} required className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" placeholder="Ex: Mamadou Diallo" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone *</label>
-              <input type="tel" value={telephone} onChange={e => setTelephone(e.target.value)} required className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" placeholder="Ex: 77 123 45 67" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Région (Wilaya) *</label>
-              <select value={wilaya} onChange={e => setWilaya(e.target.value)} required className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500 bg-white">
-                <option value="">Choisir la région...</option>
-                {WILAYAS.map(w => <option key={w} value={w}>{w}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date de livraison souhaitée *</label>
-              <input type="date" value={datePrevue} onChange={e => setDatePrevue(e.target.value)} required min={new Date().toISOString().split('T')[0]} className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Adresse précise *</label>
-            <textarea value={adresse} onChange={e => setAdresse(e.target.value)} required rows={2} className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" placeholder="Quartier, rue, point de repère..." />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Mode de paiement *</label>
-            <div className="grid grid-cols-3 gap-3">
-              {PAIEMENTS.map(p => (
-                <button key={p.id} type="button" onClick={() => setPaiement(p.id)}
-                  className={`p-3 rounded-xl border-2 text-center transition-all ${paiement === p.id ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <div className="text-2xl mb-1">{p.icon}</div>
-                  <div className="text-xs font-medium text-gray-700">{p.label}</div>
-                </button>
-              ))}
-            </div>
-            {paiement === 'wave' && <p className="text-sm text-blue-600 mt-2 bg-blue-50 p-2 rounded-lg">📲 Numéro Wave : <strong>77 XXX XX XX</strong> — Envoyez le montant et la capture d'écran par WhatsApp.</p>}
-            {paiement === 'orange_money' && <p className="text-sm text-orange-600 mt-2 bg-orange-50 p-2 rounded-lg">📲 Numéro Orange Money : <strong>77 XXX XX XX</strong> — Envoyez le montant et la capture d'écran par WhatsApp.</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Notes supplémentaires</label>
-            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" placeholder="Instructions spéciales, heure de livraison préférée..." />
-          </div>
-
-          <button type="submit" className="w-full py-4 bg-green-600 text-white font-black text-lg rounded-xl hover:bg-green-700 transition-colors shadow-lg">
-            ✅ Confirmer la commande — {fmt(totalCart)} XOF
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  // ── BOUTIQUE PRINCIPALE ──
   return (
-    <div className="p-4 max-w-7xl mx-auto">
-      {selectedProduct && <ProductModal product={selectedProduct} />}
+    <div style={{ minHeight: '100vh', background: '#f5f7f5' }}>
 
-      {/* Hero */}
-      <div className="bg-gradient-to-r from-green-700 to-emerald-500 rounded-2xl p-6 md:p-10 mb-6 text-white relative overflow-hidden">
-        <div className="absolute right-0 top-0 text-9xl opacity-10 select-none">🐔</div>
-        <div className="relative z-10">
-          <h1 className="text-3xl md:text-4xl font-black mb-2">🏪 Gali-Tech Shop</h1>
-          <p className="text-green-100 mb-4 text-lg">Tout pour votre élevage avicole — Livraison partout au Sénégal</p>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <span className="bg-white/20 px-3 py-1 rounded-full">🚚 Livraison nationale</span>
-            <span className="bg-white/20 px-3 py-1 rounded-full">💳 Wave & Orange Money</span>
-            <span className="bg-white/20 px-3 py-1 rounded-full">📞 Support WhatsApp</span>
-            <span className="bg-white/20 px-3 py-1 rounded-full">✅ Qualité garantie</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Colonne gauche — Produits */}
-        <div className="flex-1 min-w-0">
-          {/* Recherche + Filtres */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-5">
-            <input
-              type="text" value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="🔍 Rechercher un produit..."
-              className="w-full p-3 border border-gray-200 rounded-xl mb-3 focus:outline-none focus:border-green-500"
-            />
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {CATEGORIES.map(cat => (
-                <button key={cat.id} onClick={() => setFilter(cat.id)}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${filter === cat.id ? 'bg-green-600 text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
-                  <span>{cat.icon}</span> {cat.label}
-                </button>
-              ))}
+      {/* Modal détail produit */}
+      {selectedProduct && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
+          onClick={() => setSelectedProduct(null)}>
+          <div style={{ background: '#fff', borderRadius: '20px', maxWidth: '460px', width: '100%', overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.25)' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ background: `linear-gradient(135deg, ${G}, ${GL})`, padding: '36px', textAlign: 'center' }}>
+              <ProduitImg image={selectedProduct.image} size={72} />
+              {selectedProduct.badge && <div style={{ marginTop: '8px' }}><span style={{ background: 'rgba(255,255,255,0.25)', color: '#fff', fontSize: '11px', padding: '4px 12px', borderRadius: '20px', fontWeight: 700 }}>{selectedProduct.badge}</span></div>}
             </div>
-          </div>
-
-          {/* Grille produits */}
-          <div className="text-sm text-gray-500 mb-3">{filteredProducts.length} produit(s) trouvé(s)</div>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredProducts.map(p => (
-              <div key={p.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all hover:-translate-y-1 cursor-pointer group"
-                onClick={() => setSelectedProduct(p)}>
-                {/* Image */}
-                <div className="relative bg-gradient-to-br from-green-50 to-emerald-100 p-6 text-center text-5xl">
-                  {p.image}
-                  {p.badge && <span className={`absolute top-2 right-2 text-xs px-2 py-0.5 rounded-full font-bold ${badgeColor(p.badge)}`}>{p.badge}</span>}
+            <div style={{ padding: '28px' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#1a2e1a', marginBottom: '8px' }}>{selectedProduct.nom}</h2>
+              <p style={{ color: '#666', fontSize: '13px', lineHeight: 1.6, marginBottom: '20px' }}>{selectedProduct.desc}</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', padding: '14px', background: '#f0f7f0', borderRadius: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: G }}>{fmt(selectedProduct.prix)} XOF</div>
+                  <div style={{ fontSize: '11px', color: '#888' }}>par {selectedProduct.unite}</div>
                 </div>
-                {/* Info */}
-                <div className="p-3">
-                  <div className="font-bold text-gray-900 text-sm mb-1 line-clamp-2">{p.nom}</div>
-                  <div className="text-xs text-gray-400 mb-2">par {p.unite}</div>
-                  <div className="font-black text-green-700 text-base mb-3">{fmt(p.prix)} XOF</div>
-                  <button
-                    onClick={e => { e.stopPropagation(); addToCart(p, p.minCommande || 1); }}
-                    className="w-full py-2 bg-green-600 text-white text-xs font-bold rounded-xl hover:bg-green-700 transition-colors opacity-0 group-hover:opacity-100">
-                    + Ajouter
-                  </button>
+                <div style={{ fontSize: '12px', color: (selectedProduct.stock || 0) > 100 ? G : '#e65c00', fontWeight: 700 }}>
+                  {(selectedProduct.stock || 0) > 100 ? '✅ En stock' : '⚠️ Limité'}
                 </div>
               </div>
-            ))}
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button style={{ flex: 1, padding: '12px', background: '#f0f0f0', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }} onClick={() => setSelectedProduct(null)}>Fermer</button>
+                <button style={{ flex: 2, padding: '12px', background: `linear-gradient(135deg, ${G}, ${GL})`, color: '#fff', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}
+                  onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}>
+                  🛒 Ajouter au panier
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 'shop' ? (
+        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px 16px' }}>
+
+          {/* Hero */}
+          <div style={{ background: `linear-gradient(135deg, #112b17 0%, #1a5229 50%, ${G} 100%)`, borderRadius: '18px', padding: '32px', marginBottom: '24px', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', paddingRight: '20px', fontSize: '100px', opacity: 0.08 }}>🐔</div>
+            <div style={{ position: 'relative' }}>
+              <div style={{ display: 'inline-block', background: 'rgba(255,255,255,0.12)', color: '#a8f0b8', fontSize: '11px', fontWeight: 700, padding: '4px 14px', borderRadius: '20px', marginBottom: '10px', letterSpacing: '1px' }}>
+                🇸🇳 LIVRAISON DANS TOUT LE SÉNÉGAL
+              </div>
+              <h1 style={{ color: '#fff', fontSize: '26px', fontWeight: 900, marginBottom: '6px' }}>Boutique Gali-Tech</h1>
+              <p style={{ color: '#a8f0b8', fontSize: '13px', marginBottom: '18px' }}>Poussins • Aliments • Matériel avicole — Qualité professionnelle</p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {[`🐣 ${produits.filter(p => p.categorie === 'poussins').length} souches`, `🌾 ${produits.filter(p => p.categorie.includes('aliment')).length} aliments`, '💳 Wave & Orange Money', '🚚 Livraison partout'].map(t => (
+                  <div key={t} style={{ background: 'rgba(255,255,255,0.1)', padding: '8px 14px', borderRadius: '8px', color: '#fff', fontSize: '12px', fontWeight: 600 }}>{t}</div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {filteredProducts.length === 0 && (
-            <div className="text-center py-16 text-gray-400">
-              <div className="text-5xl mb-3">🔍</div>
-              <p>Aucun produit trouvé pour "{search}"</p>
-            </div>
-          )}
-        </div>
-
-        {/* Colonne droite — Panier */}
-        <div className="w-full lg:w-80 lg:sticky lg:top-4">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-green-600 to-emerald-500 p-4 text-white flex items-center justify-between">
-              <span className="font-bold text-lg">🛒 Mon Panier</span>
-              {totalItems > 0 && <span className="bg-white text-green-700 font-black text-sm px-2 py-0.5 rounded-full">{totalItems}</span>}
-            </div>
-
-            <div className="p-4">
-              {cart.length === 0 ? (
-                <div className="text-center py-10 text-gray-400">
-                  <div className="text-5xl mb-3">🛍️</div>
-                  <p className="text-sm">Votre panier est vide.</p>
-                  <p className="text-xs mt-1">Cliquez sur un produit pour l'ajouter.</p>
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-3 max-h-72 overflow-y-auto mb-4">
-                    {cart.map(item => (
-                      <div key={item.product.id} className="flex items-center gap-3 p-2 rounded-xl bg-gray-50">
-                        <div className="text-2xl">{item.product.image}</div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-gray-800 truncate">{item.product.nom}</div>
-                          <div className="text-xs text-green-700 font-bold">{fmt(item.product.prix * item.quantity)} XOF</div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => updateQuantity(item.product.id, -(item.product.minCommande || 1))} className="w-6 h-6 rounded-lg bg-white border border-gray-200 text-xs font-bold hover:bg-gray-100">-</button>
-                          <span className="text-xs font-bold w-6 text-center">{item.quantity}</span>
-                          <button onClick={() => updateQuantity(item.product.id, item.product.minCommande || 1)} className="w-6 h-6 rounded-lg bg-white border border-gray-200 text-xs font-bold hover:bg-gray-100">+</button>
-                        </div>
-                        <button onClick={() => removeFromCart(item.product.id)} className="text-red-400 hover:text-red-600 text-xs">✕</button>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="border-t border-gray-100 pt-3 mb-4">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-gray-900">Total</span>
-                      <span className="font-black text-green-700 text-xl">{fmt(totalCart)} XOF</span>
-                    </div>
-                  </div>
-
-                  {!isLoggedIn ? (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-center text-sm text-yellow-800">
-                      ⚠️ Connectez-vous pour passer commande
-                    </div>
-                  ) : (
-                    <button onClick={() => setCheckoutStep(1)} className="w-full py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-colors shadow-md">
-                      Commander → {fmt(totalCart)} XOF
+          <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+            {/* Produits */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {/* Recherche + Filtres */}
+              <div style={{ background: '#fff', borderRadius: '14px', padding: '14px', marginBottom: '16px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
+                <input type="text" placeholder="🔍 Rechercher un produit..." value={search} onChange={e => setSearch(e.target.value)}
+                  style={{ width: '100%', padding: '11px 14px', border: '2px solid #e8f5e9', borderRadius: '10px', fontSize: '13px', marginBottom: '12px', outline: 'none', boxSizing: 'border-box' }} />
+                <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}>
+                  {CATEGORIES.map(cat => (
+                    <button key={cat.id} onClick={() => setFilter(cat.id)}
+                      style={{ padding: '7px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '12px', fontWeight: 700, transition: 'all 0.2s', background: filter === cat.id ? `linear-gradient(135deg, ${G}, ${GL})` : '#f0f7f0', color: filter === cat.id ? '#fff' : '#2d6a35' }}>
+                      {cat.icon} {cat.label}
                     </button>
-                  )}
-                </>
+                  ))}
+                </div>
+              </div>
+
+              {/* Grille */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '14px' }}>
+                {filteredProducts.map(p => {
+                  const inCart = cart.find(i => i.product.id === p.id);
+                  return (
+                    <div key={p.id} style={{ background: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', transition: 'all 0.2s', cursor: 'pointer' }}
+                      onMouseOver={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 24px rgba(26,107,42,0.12)`; }}
+                      onMouseOut={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 10px rgba(0,0,0,0.05)'; }}>
+                      <div style={{ background: 'linear-gradient(135deg, #e8f5e9, #f5fbf5)', padding: '24px 16px', textAlign: 'center', position: 'relative', minHeight: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        onClick={() => setSelectedProduct(p)}>
+                        <ProduitImg image={p.image} size={48} />
+                        {p.badge && <span style={{ position: 'absolute', top: '8px', right: '8px', background: G, color: '#fff', fontSize: '9px', fontWeight: 700, padding: '3px 7px', borderRadius: '8px' }}>{p.badge}</span>}
+                      </div>
+                      <div style={{ padding: '14px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 800, color: '#1a2e1a', marginBottom: '4px', lineHeight: 1.3 }}>{p.nom}</div>
+                        <div style={{ fontSize: '10px', color: '#999', marginBottom: '10px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.desc}</div>
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: G, marginBottom: '2px' }}>{fmt(p.prix)} <span style={{ fontSize: '10px', fontWeight: 400, color: '#aaa' }}>XOF/{p.unite}</span></div>
+                        <button onClick={() => addToCart(p)}
+                          style={{ width: '100%', padding: '9px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, marginTop: '8px', background: inCart ? '#e8f5e9' : `linear-gradient(135deg, ${G}, ${GL})`, color: inCart ? G : '#fff' }}>
+                          {inCart ? `✅ Dans le panier (${inCart.quantity})` : '🛒 Ajouter'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {filteredProducts.length === 0 && (
+                <div style={{ textAlign: 'center', padding: '60px', color: '#999' }}>
+                  <div style={{ fontSize: '40px', marginBottom: '10px' }}>🔍</div>
+                  <div style={{ fontWeight: 700 }}>Aucun produit trouvé</div>
+                </div>
               )}
             </div>
-          </div>
 
-          {/* Infos livraison */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mt-4 space-y-3 text-sm">
-            <h3 className="font-bold text-gray-900">📦 Informations livraison</h3>
-            <div className="flex items-start gap-2 text-gray-600"><span>🚚</span><span>Livraison dans toutes les régions du Sénégal</span></div>
-            <div className="flex items-start gap-2 text-gray-600"><span>⏱️</span><span>Délai : 24h à 72h selon votre région</span></div>
-            <div className="flex items-start gap-2 text-gray-600"><span>📞</span><span>Confirmation par appel ou WhatsApp</span></div>
-            <div className="flex items-start gap-2 text-gray-600"><span>🐣</span><span>Poussins livrés avec garantie de survie</span></div>
+            {/* Panier */}
+            <div style={{ width: '340px', flexShrink: 0, position: 'sticky', top: '20px' }}>
+              <div style={{ background: '#fff', borderRadius: '18px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+                <div style={{ background: `linear-gradient(135deg, ${G}, ${GL})`, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: '#fff', fontWeight: 800, fontSize: '15px' }}>🛒 Mon Panier</span>
+                  {totalItems > 0 && <span style={{ background: '#fff', color: G, borderRadius: '20px', padding: '2px 10px', fontSize: '12px', fontWeight: 700 }}>{totalItems} art.</span>}
+                </div>
+                <div style={{ padding: '16px', maxHeight: '48vh', overflowY: 'auto' }}>
+                  {cart.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '36px 10px', color: '#bbb' }}>
+                      <div style={{ fontSize: '44px', marginBottom: '8px' }}>🛍️</div>
+                      <div style={{ fontSize: '13px', fontWeight: 600 }}>Panier vide</div>
+                      <div style={{ fontSize: '11px', marginTop: '4px' }}>Ajoutez des produits !</div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {cart.map(item => (
+                        <div key={item.product.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8faf8', padding: '10px', borderRadius: '10px' }}>
+                          <ProduitImg image={item.product.image} size={22} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#1a2e1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.product.nom}</div>
+                            <div style={{ fontSize: '11px', color: G, fontWeight: 700 }}>{fmt(item.product.prix * item.quantity)} F</div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <button onClick={() => updateQty(item.product.id, -1)} style={{ width: '22px', height: '22px', borderRadius: '50%', border: '1px solid #ddd', background: '#fff', cursor: 'pointer', fontSize: '13px', fontWeight: 700 }}>-</button>
+                            <span style={{ fontSize: '12px', fontWeight: 700, minWidth: '16px', textAlign: 'center' }}>{item.quantity}</span>
+                            <button onClick={() => updateQty(item.product.id, 1)} style={{ width: '22px', height: '22px', borderRadius: '50%', border: '1px solid #ddd', background: '#fff', cursor: 'pointer', fontSize: '13px', fontWeight: 700 }}>+</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {cart.length > 0 && (
+                  <div style={{ padding: '0 16px 16px' }}>
+                    <div style={{ background: '#f0f7f0', borderRadius: '10px', padding: '12px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: 900 }}>
+                      <span style={{ color: '#1a2e1a' }}>Total</span>
+                      <span style={{ color: G }}>{fmt(totalCart)} XOF</span>
+                    </div>
+                    {!auth.currentUser ? (
+                      <div style={{ textAlign: 'center', padding: '10px', background: '#fff3e0', borderRadius: '8px', fontSize: '12px', color: '#e65c00', fontWeight: 600 }}>
+                        🔐 Connectez-vous pour commander
+                      </div>
+                    ) : (
+                      <button onClick={() => setStep('checkout')}
+                        style={{ width: '100%', padding: '13px', background: `linear-gradient(135deg, ${G}, ${GL})`, color: '#fff', border: 'none', borderRadius: '10px', fontWeight: 800, fontSize: '14px', cursor: 'pointer' }}>
+                        Commander → {fmt(totalCart)} XOF
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+
+      ) : (
+        // ── CHECKOUT ──
+        <div style={{ maxWidth: '720px', margin: '0 auto', padding: '24px 16px' }}>
+          <button onClick={() => setStep('shop')} style={{ background: 'none', border: 'none', color: G, fontWeight: 700, cursor: 'pointer', marginBottom: '20px', fontSize: '14px' }}>← Retour à la boutique</button>
+          <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#1a2e1a', marginBottom: '20px' }}>Finaliser ma commande</h1>
+          <form onSubmit={handleCheckout} style={{ display: 'grid', gap: '18px' }}>
+
+            {/* Récap */}
+            <div style={{ background: '#fff', borderRadius: '14px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+              <h3 style={{ fontWeight: 800, marginBottom: '14px', color: '#1a2e1a', fontSize: '15px' }}>📦 Récapitulatif ({totalItems} articles)</h3>
+              {cart.map(item => (
+                <div key={item.product.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #f0f0f0', fontSize: '13px' }}>
+                  <span style={{ fontWeight: 600 }}>{item.quantity}× {item.product.nom}</span>
+                  <span style={{ fontWeight: 700, color: G }}>{fmt(item.product.prix * item.quantity)} F</span>
+                </div>
+              ))}
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '17px', fontWeight: 900 }}>
+                <span>Total</span><span style={{ color: G }}>{fmt(totalCart)} XOF</span>
+              </div>
+            </div>
+
+            {/* Livraison */}
+            <div style={{ background: '#fff', borderRadius: '14px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+              <h3 style={{ fontWeight: 800, marginBottom: '14px', color: '#1a2e1a', fontSize: '15px' }}>📍 Informations de livraison</h3>
+              <div style={{ display: 'grid', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#555', display: 'block', marginBottom: '5px' }}>Ville / Région *</label>
+                    <input required value={ville} onChange={e => setVille(e.target.value)} placeholder="Dakar, Thiès, Ziguinchor..." style={{ width: '100%', padding: '11px', border: '2px solid #e0e0e0', borderRadius: '9px', fontSize: '13px', boxSizing: 'border-box', outline: 'none' }} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#555', display: 'block', marginBottom: '5px' }}>Téléphone *</label>
+                    <input required value={telephone} onChange={e => setTelephone(e.target.value)} placeholder="77 123 45 67" style={{ width: '100%', padding: '11px', border: '2px solid #e0e0e0', borderRadius: '9px', fontSize: '13px', boxSizing: 'border-box', outline: 'none' }} />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#555', display: 'block', marginBottom: '5px' }}>Adresse complète *</label>
+                  <textarea required value={adresse} onChange={e => setAdresse(e.target.value)} rows={2} placeholder="Quartier, rue, point de repère..." style={{ width: '100%', padding: '11px', border: '2px solid #e0e0e0', borderRadius: '9px', fontSize: '13px', boxSizing: 'border-box', resize: 'none', outline: 'none' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#555', display: 'block', marginBottom: '5px' }}>Date de livraison souhaitée *</label>
+                  <input required type="date" value={datePrevue} onChange={e => setDatePrevue(e.target.value)} min={new Date().toISOString().split('T')[0]} style={{ width: '100%', padding: '11px', border: '2px solid #e0e0e0', borderRadius: '9px', fontSize: '13px', boxSizing: 'border-box', outline: 'none' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#555', display: 'block', marginBottom: '5px' }}>Note (optionnel)</label>
+                  <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder="Instructions spéciales..." style={{ width: '100%', padding: '11px', border: '2px solid #e0e0e0', borderRadius: '9px', fontSize: '13px', boxSizing: 'border-box', resize: 'none', outline: 'none' }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Paiement */}
+            <div style={{ background: '#fff', borderRadius: '14px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+              <h3 style={{ fontWeight: 800, marginBottom: '14px', color: '#1a2e1a', fontSize: '15px' }}>💳 Mode de paiement</h3>
+              <div style={{ display: 'grid', gap: '8px' }}>
+                {[
+                  { id: 'livraison', label: 'Paiement à la livraison', icon: '💵', desc: 'Payez en cash à la réception' },
+                  { id: 'wave', label: 'Wave', icon: '🌊', desc: 'Lien de paiement Wave envoyé après confirmation' },
+                  { id: 'orange', label: 'Orange Money', icon: '🟠', desc: 'Instructions Orange Money après confirmation' },
+                ].map(opt => (
+                  <label key={opt.id} onClick={() => setPaiement(opt.id as any)}
+                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', border: `2px solid ${paiement === opt.id ? G : '#e0e0e0'}`, borderRadius: '10px', cursor: 'pointer', background: paiement === opt.id ? '#f0f7f0' : '#fff', transition: 'all 0.2s' }}>
+                    <span style={{ fontSize: '24px' }}>{opt.icon}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: '13px', color: '#1a2e1a' }}>{opt.label}</div>
+                      <div style={{ fontSize: '11px', color: '#888' }}>{opt.desc}</div>
+                    </div>
+                    {paiement === opt.id && <span style={{ color: G, fontWeight: 700, fontSize: '16px' }}>✓</span>}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <button type="submit" disabled={loading}
+              style={{ width: '100%', padding: '16px', background: loading ? '#ccc' : `linear-gradient(135deg, ${G}, ${GL})`, color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 900, fontSize: '15px', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: `0 4px 15px rgba(26,107,42,0.25)` }}>
+              {loading ? '⏳ Envoi en cours...' : `✅ Confirmer ma commande — ${fmt(totalCart)} XOF`}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

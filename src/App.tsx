@@ -18,11 +18,15 @@ import { Guide } from './pages/Guide';
 import { Commandes } from './pages/Commandes';
 import { Evenements } from './pages/Evenements';
 import { Boutique } from './pages/Boutique';
+import { Admin } from './pages/Admin';
 
 // Modals
 import { AddLotModal } from './components/AddLotModal';
 import { EditLotModal } from './components/EditLotModal';
 import { AddAlimentModal } from './components/AddAlimentModal';
+
+// ✅ UID Admin
+export const ADMIN_UID = '39BpQymCmfgAx2STkWUqx967hlZ2';
 
 export default function App() {
   const { lots, aliments, stocks, dotations, suivis, commandes, loading } = useGaliData();
@@ -30,23 +34,25 @@ export default function App() {
   const [currentLot, setCurrentLot] = useState<string>('');
   const [user, setUser] = useState(auth.currentUser);
 
-  // Modals state
   const [showAddLot, setShowAddLot] = useState(false);
   const [showEditLot, setShowEditLot] = useState(false);
   const [showAddAliment, setShowAddAliment] = useState(false);
 
+  // ✅ isAdmin calculé depuis le state user (mis à jour par onAuthStateChanged)
+  const isAdmin = user?.uid === ADMIN_UID;
+
   useEffect(() => {
-    // Handle redirect result to catch errors from signInWithRedirect
     getRedirectResult(auth).catch((error) => {
       console.error("Erreur après redirection:", error);
       if (error.code === 'auth/unauthorized-domain') {
-        toast.error("Le domaine de l'application n'est pas autorisé dans Firebase. Veuillez ajouter ce domaine dans Firebase Console > Authentication > Settings > Authorized domains.");
+        toast.error("Le domaine de l'application n'est pas autorisé dans Firebase.");
       } else {
         toast.error("Erreur lors de la connexion: " + error.message);
       }
     });
 
     const unsub = auth.onAuthStateChanged((u) => {
+      // ✅ Met à jour user dans le state React — déclenche un re-render
       setUser(u);
       if (!u) {
         setActivePage('boutique');
@@ -70,8 +76,6 @@ export default function App() {
     }
     const lot = lots.find(l => l.id === currentLot);
     if (!lot) return;
-    
-    // Using a custom toast for confirmation
     toast('Confirmer la suppression', {
       description: `Supprimer la bande "${lot.nom}" ?`,
       action: {
@@ -86,10 +90,7 @@ export default function App() {
           }
         }
       },
-      cancel: {
-        label: 'Annuler',
-        onClick: () => {}
-      }
+      cancel: { label: 'Annuler', onClick: () => {} }
     });
   };
 
@@ -110,38 +111,41 @@ export default function App() {
         editCurrentLot={() => setShowEditLot(true)}
         deleteCurrentLot={handleDeleteCurrentLot}
         openModalAlim={() => setShowAddAliment(true)}
+        isAdmin={isAdmin}
+        user={user}
       />
-      
+
       {!user ? (
         <div className="wrap">
           {activePage === 'boutique' ? (
             <Boutique setActivePage={setActivePage} />
           ) : (
             <div className="flex flex-col items-center justify-center h-[80vh]">
-              <h1 className="text-2xl font-bold mb-4">Bienvenue sur la Boutique</h1>
-              <p className="text-gray-600 mb-8">Connectez-vous pour accéder à votre espace client et gérer votre élevage.</p>
+              <h1 className="text-2xl font-bold mb-4">Bienvenue sur Gali-Tech</h1>
+              <p className="text-gray-600 mb-8">Connectez-vous pour accéder à votre espace et gérer votre élevage.</p>
             </div>
           )}
         </div>
       ) : (
         <div className="wrap">
-          {activePage === 'boutique' && <Boutique setActivePage={setActivePage} />}
-          {activePage === 'dashboard' && <Dashboard lots={lots} aliments={aliments} stocks={stocks} dotations={dotations} suivis={suivis} commandes={commandes} openModalBande={() => setShowAddLot(true)} />}
-          {activePage === 'suivi' && <Suivi lots={lots} currentLot={currentLot} suivis={suivis} />}
-          {activePage === 'ventes' && <Ventes lots={lots} currentLot={currentLot} suivis={suivis} />}
-          {activePage === 'commandes' && <Commandes commandes={commandes} />}
+          {activePage === 'boutique'    && <Boutique setActivePage={setActivePage} />}
+          {activePage === 'dashboard'   && <Dashboard lots={lots} aliments={aliments} stocks={stocks} dotations={dotations} suivis={suivis} commandes={commandes} openModalBande={() => setShowAddLot(true)} />}
+          {activePage === 'suivi'       && <Suivi lots={lots} currentLot={currentLot} suivis={suivis} />}
+          {activePage === 'ventes'      && <Ventes lots={lots} currentLot={currentLot} suivis={suivis} />}
+          {activePage === 'commandes'   && <Commandes commandes={commandes} />}
           {activePage === 'calculateur' && <Calculateur aliments={aliments} />}
           {activePage === 'comparateur' && <Comparateur />}
-          {activePage === 'evenements' && <Evenements />}
-          {activePage === 'guide' && <Guide />}
+          {activePage === 'evenements'  && <Evenements />}
+          {activePage === 'guide'       && <Guide />}
+          {activePage === 'admin'       && isAdmin && <Admin />}
         </div>
       )}
 
-      {showAddLot && <AddLotModal onClose={() => setShowAddLot(false)} />}
+      {showAddLot  && <AddLotModal onClose={() => setShowAddLot(false)} />}
       {showEditLot && currentLot && (
-        <EditLotModal 
-          lot={lots.find(l => l.id === currentLot)} 
-          onClose={() => setShowEditLot(false)} 
+        <EditLotModal
+          lot={lots.find(l => l.id === currentLot)}
+          onClose={() => setShowEditLot(false)}
         />
       )}
       {showAddAliment && <AddAlimentModal onClose={() => setShowAddAliment(false)} />}
