@@ -51,7 +51,7 @@ type CartItem = { product: any; quantity: number };
 function ProduitImg({ image, size = 48 }: { image: string; size?: number }) {
   const isUrl = image?.startsWith('http') || image?.startsWith('/');
   if (isUrl) {
-    return <img src={image} alt="" style={{ width: size, height: size, objectFit: 'cover', borderRadius: '8px' }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />;
+    return <img src={image} alt="" style={{ width: size, height: size, objectFit: 'contain', borderRadius: '8px', maxWidth: '100%' }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />;
   }
   return <span style={{ fontSize: size }}>{image || '📦'}</span>;
 }
@@ -243,9 +243,9 @@ export function Boutique({ setActivePage }: { setActivePage: (p: string) => void
                     <div key={p.id} style={{ background: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', transition: 'all 0.2s', cursor: 'pointer' }}
                       onMouseOver={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 24px rgba(26,107,42,0.12)`; }}
                       onMouseOut={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 10px rgba(0,0,0,0.05)'; }}>
-                      <div style={{ background: 'linear-gradient(135deg, #e8f5e9, #f5fbf5)', padding: '24px 16px', textAlign: 'center', position: 'relative', minHeight: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      <div style={{ background: 'linear-gradient(135deg, #e8f5e9, #f5fbf5)', padding: '20px 16px', textAlign: 'center', position: 'relative', minHeight: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                         onClick={() => setSelectedProduct(p)}>
-                        <ProduitImg image={p.image} size={48} />
+                        <ProduitImg image={p.image} size={80} />
                         {p.badge && <span style={{ position: 'absolute', top: '8px', right: '8px', background: G, color: '#fff', fontSize: '9px', fontWeight: 700, padding: '3px 7px', borderRadius: '8px' }}>{p.badge}</span>}
                       </div>
                       <div style={{ padding: '14px' }}>
